@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useUser } from "@/app/user-context";
+import { emitHostClose } from "@/lib/bridge";
 import { COURSE, getPublishedLessons } from "@/lib/avatars-course/course-data";
 import { fetchScenarioResults, type ScenarioResult } from "@/lib/avatars-course/scenario-results";
 import { CourseMap } from "@/components/avatars-course/CourseMap";
@@ -13,7 +14,12 @@ function Header() {
   return (
     <div className="flex items-center justify-between px-5 pt-6 pb-2">
       <button
-        onClick={() => router.push("/")}
+        onClick={() => {
+          // Close the webview in the Supernova app; in a plain browser go back
+          // (never "/" — that's the pronunciation reels feed).
+          if (emitHostClose()) return;
+          if (window.history.length > 1) router.back();
+        }}
         className="w-10 h-10 flex items-center justify-center text-white active:opacity-70"
         aria-label="Close"
       >
