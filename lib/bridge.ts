@@ -76,15 +76,6 @@ export function getBridge(callback: (bridge: WebviewBridge | null) => void): voi
   poll();
 }
 
-/** Ask the native host to close this webview. Returns false if no bridge is present. */
-export function emitHostClose(): boolean {
-  if (typeof window === "undefined") return false;
-  const bridge = window.WebviewBridge;
-  if (!bridge) return false;
-  bridge.emit("host.close", {});
-  return true;
-}
-
 export function emitNavigationOpen(path: string): void {
   if (typeof window === "undefined") return;
   const bridge = window.WebviewBridge;
