@@ -37,6 +37,11 @@ const SCENARIO_IDS = [
 
 // ─── Fully authored lessons (proof-of-pattern for future authoring) ───────────
 
+// Shared grading rule for lessons 4+. Each objective must be a SINGLE ask — the
+// character asks one question per turn.
+const SUCCESS_ANSWER =
+  "A grammatically correct English sentence that clearly answers the current question with at least a little detail, not just a single word. Minor accent/word-order slips that don't obscure meaning still count as correct — only flag clear grammar errors (wrong verb form, missing subject, wrong tense) as needing correction.";
+
 const AUTHORED: Omit<Lesson, "scenarioId" | "order">[] = [
   {
     id: "intro-yourself",
@@ -110,16 +115,121 @@ const AUTHORED: Omit<Lesson, "scenarioId" | "order">[] = [
       maxTurns: 12,
     },
   },
+  {
+    id: "meet-coworker",
+    title: "Meeting a Coworker",
+    description: "Say hello to Priya on your first day at work.",
+    status: "published",
+    characterId: "nova",
+    variables: {
+      characterName: "Priya",
+      characterRole: "a friendly, welcoming teammate greeting a new colleague on their first day",
+      scenarioSetup: "It's the learner's first morning at the office. Priya walks over to say hello.",
+      objectives: [
+        "the learner states their name",
+        "the learner says what their job or role is",
+        "the learner says one thing they're excited to work on or learn",
+        "the learner asks Priya what she does at the company",
+        "the learner asks Priya for one tip for someone new",
+      ],
+      openingLine: "Hi! You must be the new teammate. I'm Priya. What's your name?",
+      successCriteria: SUCCESS_ANSWER,
+      maxTurns: 12,
+    },
+  },
+  {
+    id: "calling-in-sick",
+    title: "Calling in Sick",
+    description: "Phone your manager to say you can't come in.",
+    status: "published",
+    characterId: "nova",
+    variables: {
+      characterName: "Mr. Carter",
+      characterRole: "a calm, understanding manager answering the phone early in the morning",
+      scenarioSetup: "The learner is phoning their manager because they feel too unwell to work today.",
+      objectives: [
+        "the learner says who is calling",
+        "the learner says they can't come to work today because they're sick",
+        "the learner describes how they're feeling or what's wrong",
+        "the learner says how long they think they'll be off",
+        "the learner offers to hand over or catch up on something urgent",
+      ],
+      openingLine: "Good morning, this is Mr. Carter. Who's calling, please?",
+      successCriteria: SUCCESS_ANSWER,
+      maxTurns: 12,
+    },
+  },
+  {
+    id: "book-taxi",
+    title: "Booking a Taxi",
+    description: "Call Lena at CityCab to book a ride.",
+    status: "published",
+    characterId: "nova",
+    variables: {
+      characterName: "Lena",
+      characterRole: "a quick, polite dispatcher at a local taxi company",
+      scenarioSetup: "The learner is phoning CityCab to book a taxi.",
+      objectives: [
+        "the learner says where they need to be picked up",
+        "the learner says where they want to go",
+        "the learner says what time they need the taxi",
+        "the learner says how many people or bags are coming",
+        "the learner asks how much the ride will cost or how long the wait will be",
+      ],
+      openingLine: "CityCab, this is Lena. Where would you like to be picked up?",
+      successCriteria: SUCCESS_ANSWER,
+      maxTurns: 12,
+    },
+  },
+  {
+    id: "hotel-checkin",
+    title: "Checking into a Hotel",
+    description: "Check in at the front desk with Marco.",
+    status: "published",
+    characterId: "nova",
+    variables: {
+      characterName: "Marco",
+      characterRole: "a courteous hotel front-desk receptionist",
+      scenarioSetup: "The learner has just arrived at the hotel after a long trip and walks up to the front desk.",
+      objectives: [
+        "the learner says they have a reservation and gives their name",
+        "the learner says how many nights they're staying",
+        "the learner asks for a room preference, like a quiet room or a high floor",
+        "the learner asks about breakfast or Wi-Fi",
+        "the learner asks what time check-out is",
+      ],
+      openingLine: "Welcome to the Grand Plaza! How can I help you?",
+      successCriteria: SUCCESS_ANSWER,
+      maxTurns: 12,
+    },
+  },
+  {
+    id: "weather-small-talk",
+    title: "Small Talk About the Weather",
+    description: "Chat with your neighbour Rosa in the elevator.",
+    status: "published",
+    characterId: "nova",
+    variables: {
+      characterName: "Rosa",
+      characterRole: "a chatty, kind neighbour who loves small talk",
+      scenarioSetup: "The learner and Rosa are riding the apartment elevator together.",
+      objectives: [
+        "the learner says what they think of today's weather",
+        "the learner says what they like to do when the weather is nice",
+        "the learner describes the weather in their hometown",
+        "the learner says which season they like best and why",
+        "the learner asks Rosa which weather she prefers",
+      ],
+      openingLine: "Oh, hello! Isn't the weather something today?",
+      successCriteria: SUCCESS_ANSWER,
+      maxTurns: 12,
+    },
+  },
 ];
 
 // ─── Stub lessons (content format to fill in later) ───────────────────────────
 
 const STUB_TITLES = [
-  "Meeting a Coworker",
-  "Calling in Sick",
-  "Booking a Taxi",
-  "Checking into a Hotel",
-  "Small Talk About the Weather",
   "Asking for a Discount",
   "Returning a Product",
   "Making a Doctor's Appointment",
@@ -145,8 +255,8 @@ const STUB_TITLES = [
 ];
 
 const STUBS: Omit<Lesson, "scenarioId" | "order">[] = STUB_TITLES.map((title, i) => ({
-  id: `stub-${i + 4}`,
-  title: `Lesson ${i + 4} — ${title}`,
+  id: `stub-${i + 9}`,
+  title: `Lesson ${i + 9} — ${title}`,
   description: "Coming soon.",
   status: "stub",
   characterId: "nova",
