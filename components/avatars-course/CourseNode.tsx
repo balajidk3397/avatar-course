@@ -13,6 +13,10 @@ interface CourseNodeProps {
   onPress: () => void;
   align: "left" | "center" | "right";
   characterId: string;
+  /** 1-based lesson number shown on the tile. */
+  index: number;
+  /** The lesson the learner should do next — gets a pulse ring and a START label. */
+  isCurrent?: boolean;
 }
 
 const ALIGN_CLASS: Record<CourseNodeProps["align"], string> = {
@@ -42,7 +46,7 @@ function StarRow({ stars }: { stars: 0 | 1 | 2 | 3 }) {
   );
 }
 
-export function CourseNode({ title, state, stars, onPress, align, characterId }: CourseNodeProps) {
+export function CourseNode({ title, state, stars, onPress, align, characterId, index, isCurrent }: CourseNodeProps) {
   const disabled = state === "locked" || state === "stub";
   const config = getRiveCharacter(characterId);
 
@@ -76,11 +80,11 @@ export function CourseNode({ title, state, stars, onPress, align, characterId }:
       ref={nodeRef}
       onClick={onPress}
       disabled={disabled}
-      className={`flex flex-col items-center gap-1.5 w-24 ${ALIGN_CLASS[align]} ${disabled ? "opacity-40" : "active:scale-95"} transition-transform`}
+      className={`flex flex-col items-center gap-1.5 w-28 ${ALIGN_CLASS[align]} ${disabled ? "opacity-40" : "active:scale-95"} transition-transform`}
       aria-label={title}
     >
       <div
-        className="relative w-16 h-16 rounded-2xl flex items-center justify-center"
+        className="relative w-[72px] h-[72px] rounded-3xl flex items-center justify-center"
         style={{
           background:
             state === "completed"
@@ -91,7 +95,14 @@ export function CourseNode({ title, state, stars, onPress, align, characterId }:
           boxShadow: state === "unlocked" ? "0 4px 20px hsl(258 90% 66% / 0.4)" : undefined,
         }}
       >
-        {hasBeenVisible ? (
+        {isCurrent && (
+          <span
+            className="ac-ring absolute inset-0 rounded-3xl pointer-events-none"
+            style={{ background: "hsl(258 90% 66%)" }}
+          />
+        )}
+        {/* Stub lessons get a plain emoji tile — no Rive instance needed. */}
+        {hasBeenVisible && state !== "stub" ? (
           <RiveCharacter config={config} isSpeaking={false} isListening={false} size={52} />
         ) : (
           <div
@@ -102,6 +113,12 @@ export function CourseNode({ title, state, stars, onPress, align, characterId }:
           </div>
         )}
 
+        <span
+          className="absolute -top-1.5 -left-1.5 min-w-5 h-5 px-1 rounded-full flex items-center justify-center text-[10px] font-bold text-white border-2"
+          style={{ background: "hsl(228 20% 26%)", borderColor: "hsl(228 22% 13%)" }}
+        >
+          {index}
+        </span>
         {state === "completed" && (
           <div
             className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center border-2"
@@ -126,6 +143,14 @@ export function CourseNode({ title, state, stars, onPress, align, characterId }:
       </div>
       <span className="text-white text-xs font-medium text-center leading-tight line-clamp-2">{title}</span>
       {state === "completed" && <StarRow stars={stars} />}
+      {isCurrent && (
+        <span
+          className="text-[10px] font-bold tracking-wider text-white rounded-full px-2.5 py-0.5"
+          style={{ background: "hsl(258 90% 66%)" }}
+        >
+          START
+        </span>
+      )}
       {state === "stub" && <span className="text-white/30 text-[10px]">Coming soon</span>}
     </button>
   );

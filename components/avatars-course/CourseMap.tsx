@@ -23,9 +23,14 @@ export function CourseMap({ lessons, results, onSelect }: CourseMapProps) {
   }
 
   const sorted = [...lessons].sort((a, b) => a.order - b.order);
+  // The lesson to do next: first unlocked one that isn't completed yet.
+  const currentId = published.find((l) => {
+    const r = results[l.scenarioId];
+    return publishedUnlockedIds.has(l.id) && !(r && r.stars >= 1);
+  })?.id;
 
   return (
-    <div className="flex flex-col gap-6 px-4 pb-10">
+    <div className="flex flex-col gap-7 px-4 pb-12">
       {sorted.map((lesson, i) => {
         const result = results[lesson.scenarioId];
         let state: NodeState;
@@ -47,6 +52,8 @@ export function CourseMap({ lessons, results, onSelect }: CourseMapProps) {
             stars={(result?.stars ?? 0) as 0 | 1 | 2 | 3}
             align={ALIGN_CYCLE[i % ALIGN_CYCLE.length]}
             characterId={lesson.characterId}
+            index={i + 1}
+            isCurrent={lesson.id === currentId}
             onPress={() => {
               if (state === "unlocked" || state === "completed") onSelect(lesson);
             }}
