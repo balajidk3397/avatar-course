@@ -371,7 +371,6 @@ export default function AvatarsCourseLessonPage() {
     state.stage === "transcribing" ? "Listening…" : state.stage === "evaluating" ? "Thinking…" : lesson.title;
 
   const characterName = lesson.variables.characterName;
-  const playedBy = lesson.characterId.charAt(0).toUpperCase() + lesson.characterId.slice(1);
   const turnBadge: { label: string; color: string } =
     state.stage === "recording"
       ? { label: "Recording…", color: "#EF4444" }
@@ -411,10 +410,7 @@ export default function AvatarsCourseLessonPage() {
               audio={audioEl}
               text={state.currentLine}
             />
-            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-              <span className="text-white text-[13px] font-semibold rounded-full px-3 py-1.5 truncate" style={pillStyle}>
-                {characterName} · played by {playedBy}
-              </span>
+            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-end pointer-events-none">
               <span
                 className="flex items-center gap-2 text-white text-[13px] font-semibold rounded-full px-3 py-1.5 whitespace-nowrap"
                 style={pillStyle}
