@@ -37,7 +37,7 @@ export const RIVE_CHARACTERS: Record<string, RiveCharacterConfig> = {
   // Nova — lip-sync character from nova-viseme-words.vercel.app. No state machine:
   // plays "Idle neutral" looped, and one animation per viseme (see lib/avatars-course/visemes.ts).
   nova: {
-    src: "/rive-avatars/nova.riv",
+    src: "/rive-avatars/nova-rig-v4.riv",
     kind: "viseme",
     stateMachine: "",
     inputs: {},

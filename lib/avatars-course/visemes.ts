@@ -1,4 +1,4 @@
-// Viseme names are the timeline-animation names inside public/rive-avatars/nova.riv
+// Viseme names are the timeline-animation names inside public/rive-avatars/nova-rig-v4.riv
 // (taken from nova-viseme-words.vercel.app). Nova has no state machine: we play
 // IDLE_ANIMATION on a loop and swap in one mouth-shape animation at a time.
 
