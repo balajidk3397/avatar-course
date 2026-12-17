@@ -51,7 +51,7 @@ const AUTHORED: Omit<Lesson, "scenarioId" | "order">[] = [
         "Milo greets the learner warmly and wants to get to know them before their first lesson.",
       objectives: [
         "the learner states their name",
-        "the learner says which city or town they're from and shares one thing they like about living there",
+        "the learner says which city or town they're from",
         "the learner names one hobby or thing they enjoy doing",
         "the learner explains why they enjoy that hobby or what they like about it",
         "the learner shares one thing they're hoping to get better at with their English",
