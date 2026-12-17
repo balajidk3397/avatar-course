@@ -83,6 +83,8 @@ interface State {
   pendingEmote: "correct" | "incorrect" | null;
   stars: 1 | 2 | 3;
   micError: string | null;
+  /** Number of objectives (questions) the learner has satisfied so far. */
+  objectivesMet: number;
 }
 
 type Action =
@@ -101,6 +103,7 @@ const initialState: State = {
   pendingEmote: null,
   stars: 1,
   micError: null,
+  objectivesMet: 0,
 };
 
 function reducer(state: State, action: Action): State {
@@ -126,10 +129,14 @@ function reducer(state: State, action: Action): State {
         { speaker: "character", text: evaluation.characterReply },
       ];
       const pendingEmote = evaluation.verdict === "correct" ? "correct" : "incorrect";
+      const objectivesMet =
+        state.objectivesMet +
+        (evaluation.verdict === "correct" && (evaluation.advance || evaluation.lessonComplete) ? 1 : 0);
 
       if (evaluation.lessonComplete) {
         return {
           ...state,
+          objectivesMet,
           turnHistory: newHistory,
           stage: "complete",
           stars: evaluation.starsIfComplete ?? 1,
@@ -141,6 +148,7 @@ function reducer(state: State, action: Action): State {
       if (evaluation.verdict === "correct" && evaluation.advance) {
         return {
           ...state,
+          objectivesMet,
           turnHistory: newHistory,
           stage: "character-speaking",
           currentLine: evaluation.characterReply,
@@ -362,23 +370,60 @@ export default function AvatarsCourseLessonPage() {
   const turnLabel =
     state.stage === "transcribing" ? "Listening…" : state.stage === "evaluating" ? "Thinking…" : lesson.title;
 
+  const characterName = lesson.variables.characterName;
+  const playedBy = lesson.characterId.charAt(0).toUpperCase() + lesson.characterId.slice(1);
+  const turnBadge: { label: string; color: string } =
+    state.stage === "recording"
+      ? { label: "Recording…", color: "#EF4444" }
+      : state.stage === "listening"
+      ? { label: "Your turn", color: "#34D399" }
+      : state.stage === "transcribing" || state.stage === "evaluating"
+      ? { label: "Thinking…", color: "#FBBF24" }
+      : { label: `${characterName}'s turn`, color: "#A78BFA" };
+  const pillStyle: React.CSSProperties = {
+    background: "rgba(20, 18, 34, 0.72)",
+    backdropFilter: "blur(6px)",
+  };
+
   return (
     <div className="flex flex-col h-full" style={{ background: "#07080F" }}>
-      <LessonHeader onClose={handleClose} turnLabel={turnLabel} />
+      <LessonHeader
+        onClose={handleClose}
+        turnLabel={turnLabel}
+        progress={{
+          current: Math.min(state.objectivesMet, lesson.variables.objectives.length - 1),
+          total: lesson.variables.objectives.length,
+          complete: state.stage === "complete",
+        }}
+      />
 
       {state.stage === "complete" ? (
         <LessonSummary stars={state.stars} title={lesson.title} onContinue={() => router.push("/avatars-course")} />
       ) : (
         <div className="flex-1 flex flex-col items-center px-6 pt-6 gap-6 overflow-y-auto">
-          <RiveCharacter
-            config={riveConfig}
-            isSpeaking={isSpeaking}
-            isListening={isListening}
-            emote={state.stage === "character-speaking" ? state.pendingEmote : null}
-            variant="hero"
-            audio={audioEl}
-            text={state.currentLine}
-          />
+          <div className="relative w-full max-w-[420px]">
+            <RiveCharacter
+              config={riveConfig}
+              isSpeaking={isSpeaking}
+              isListening={isListening}
+              emote={state.stage === "character-speaking" ? state.pendingEmote : null}
+              variant="hero"
+              audio={audioEl}
+              text={state.currentLine}
+            />
+            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+              <span className="text-white text-[13px] font-semibold rounded-full px-3 py-1.5 truncate" style={pillStyle}>
+                {characterName} · played by {playedBy}
+              </span>
+              <span
+                className="flex items-center gap-2 text-white text-[13px] font-semibold rounded-full px-3 py-1.5 whitespace-nowrap"
+                style={pillStyle}
+              >
+                <span className="w-2 h-2 rounded-full" style={{ background: turnBadge.color }} />
+                {turnBadge.label}
+              </span>
+            </div>
+          </div>
 
           <div
             className="relative w-full rounded-3xl p-5 min-h-[88px] flex items-center justify-center"

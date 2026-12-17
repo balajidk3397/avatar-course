@@ -3,9 +3,36 @@
 interface LessonHeaderProps {
   onClose: () => void;
   turnLabel: string;
+  /** Question progress: `current` is the 0-based index of the active question. */
+  progress?: { current: number; total: number; complete?: boolean };
 }
 
-export function LessonHeader({ onClose, turnLabel }: LessonHeaderProps) {
+function ProgressBar({ current, total, complete }: { current: number; total: number; complete?: boolean }) {
+  return (
+    <div
+      className="flex items-center gap-1.5"
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={complete ? total : current}
+      aria-label={`Question ${Math.min(current + 1, total)} of ${total}`}
+    >
+      {Array.from({ length: total }, (_, i) => {
+        const done = complete || i < current;
+        const active = !complete && i === current;
+        return (
+          <span
+            key={i}
+            className="h-1.5 w-8 rounded-full transition-colors duration-300"
+            style={{ background: done ? "#FBBF24" : active ? "#8B5CF6" : "#2A2C36" }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+export function LessonHeader({ onClose, turnLabel, progress }: LessonHeaderProps) {
   return (
     <div className="flex items-center justify-between px-5 pt-6 pb-2">
       <button
@@ -18,7 +45,11 @@ export function LessonHeader({ onClose, turnLabel }: LessonHeaderProps) {
           <line x1="6" y1="6" x2="18" y2="18" />
         </svg>
       </button>
-      <span className="text-white/50 text-sm font-medium">{turnLabel}</span>
+      {progress ? (
+        <ProgressBar current={progress.current} total={progress.total} complete={progress.complete} />
+      ) : (
+        <span className="text-white/50 text-sm font-medium">{turnLabel}</span>
+      )}
       <div className="w-10 h-10" />
     </div>
   );
