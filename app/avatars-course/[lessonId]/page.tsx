@@ -385,7 +385,13 @@ export default function AvatarsCourseLessonPage() {
   };
 
   return (
-    <div className="flex flex-col h-full" style={{ background: "#07080F" }}>
+    <div
+      className="flex flex-col h-full"
+      style={{
+        background:
+          "radial-gradient(ellipse 90% 45% at 50% 0%, hsl(262 60% 22% / 0.55), transparent 70%), #07080F",
+      }}
+    >
       <LessonHeader
         onClose={handleClose}
         turnLabel={turnLabel}
@@ -422,8 +428,12 @@ export default function AvatarsCourseLessonPage() {
           </div>
 
           <div
-            className="relative w-full rounded-3xl p-5 min-h-[88px] flex items-center justify-center"
-            style={{ background: "hsl(228 22% 13%)", border: "1px solid hsl(228 20% 22%)" }}
+            className="relative w-full max-w-[420px] rounded-3xl p-5 min-h-[88px] flex items-center justify-center"
+            style={{
+              background: "linear-gradient(180deg, hsl(228 24% 15%), hsl(228 22% 12%))",
+              border: "1px solid hsl(228 20% 24%)",
+              boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
+            }}
           >
             <button
               type="button"
@@ -447,7 +457,10 @@ export default function AvatarsCourseLessonPage() {
                 )}
               </svg>
             </button>
-            <p className="text-white text-[15px] font-normal text-center leading-relaxed px-6">
+            <p
+              key={state.stage === "transcribing" || state.stage === "evaluating" ? state.stage : state.currentLine}
+              className="ac-fade-up text-white text-[15px] font-normal text-center leading-relaxed px-6"
+            >
               {state.stage === "transcribing"
                 ? "Listening…"
                 : state.stage === "evaluating"
