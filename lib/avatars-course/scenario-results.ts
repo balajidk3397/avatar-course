@@ -60,15 +60,10 @@ function writeDevResult(scenarioId: string, result: ScenarioResult) {
 // Fetches the latest result per scenario id — used to derive locked/unlocked/stars
 // state for the course map. Returns an empty map on any failure (fail open to "no
 // progress yet" rather than crash the course map).
-export async function fetchScenarioResults(
+async function fetchRemoteResults(
   scenarioIds: string[],
   auth: Auth
 ): Promise<Record<string, ScenarioResult>> {
-  if (!scenarioIds.length) return {};
-  if (shouldUseLocalDevProgress(auth)) {
-    const all = readDevResults();
-    return Object.fromEntries(scenarioIds.filter((id) => all[id]).map((id) => [id, all[id]]));
-  }
   try {
     const res = await fetch(RESULTS_PROXY_URL, {
       method: "POST",
@@ -101,6 +96,23 @@ export async function fetchScenarioResults(
   }
 }
 
+// Remote results first; any scenario the backend has no record of (or the backend call
+// failed) falls back to results saved locally by submitScenarioResult — so a failed
+// save never leaves the next lesson locked forever.
+export async function fetchScenarioResults(
+  scenarioIds: string[],
+  auth: Auth
+): Promise<Record<string, ScenarioResult>> {
+  if (!scenarioIds.length) return {};
+  const remote = shouldUseLocalDevProgress(auth) ? {} : await fetchRemoteResults(scenarioIds, auth);
+  const local = readDevResults();
+  const out = { ...remote };
+  for (const id of scenarioIds) {
+    if (!out[id] && local[id]) out[id] = local[id];
+  }
+  return out;
+}
+
 export interface SubmitScenarioResultInput {
   data: unknown;
   stars: 1 | 2 | 3;
@@ -112,7 +124,7 @@ export async function submitScenarioResult(
   input: SubmitScenarioResultInput,
   auth: Auth
 ): Promise<{ ok: true; activityEndRedirectTo: string | null } | { ok: false }> {
-  if (shouldUseLocalDevProgress(auth)) {
+  const saveLocal = () =>
     writeDevResult(scenarioId, {
       id: crypto.randomUUID(),
       data: input.data,
@@ -120,6 +132,8 @@ export async function submitScenarioResult(
       insertedAt: new Date().toISOString(),
       attemptId: input.attemptId ?? null,
     });
+  if (shouldUseLocalDevProgress(auth)) {
+    saveLocal();
     return { ok: true, activityEndRedirectTo: null };
   }
   try {
@@ -135,12 +149,14 @@ export async function submitScenarioResult(
     });
     if (!res.ok) {
       console.warn("[avatars-course] submitScenarioResult failed", res.status, await res.text());
+      saveLocal();
       return { ok: false };
     }
     const json = await res.json();
     return { ok: true, activityEndRedirectTo: json.activity_end_redirect_to ?? null };
   } catch (e) {
     console.warn("[avatars-course] submitScenarioResult unreachable (expected in local dev)", e);
+    saveLocal();
     return { ok: false };
   }
 }

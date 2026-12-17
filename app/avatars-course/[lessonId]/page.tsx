@@ -3,12 +3,20 @@
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { createRecorder, type Recorder } from "@/lib/recorder";
-import { getVoiceMuted, setVoiceMuted, speakAs, stopSpeakingAs } from "@/lib/avatars-course/tts";
+import {
+  getVoiceMuted,
+  setVoiceMuted,
+  speakAs,
+  stopSpeakingAs,
+} from "@/lib/avatars-course/tts";
 import { useUser } from "@/app/user-context";
 import { getLessonById } from "@/lib/avatars-course/course-data";
 import { getRiveCharacter } from "@/lib/avatars-course/rive-config";
 import { submitScenarioResult } from "@/lib/avatars-course/scenario-results";
-import type { EvaluationResult, TurnHistoryEntry } from "@/lib/avatars-course/types";
+import type {
+  EvaluationResult,
+  TurnHistoryEntry,
+} from "@/lib/avatars-course/types";
 import { RiveCharacter } from "@/components/avatars-course/RiveCharacter";
 import { LessonHeader } from "@/components/avatars-course/LessonHeader";
 import { MicButton } from "@/components/avatars-course/MicButton";
@@ -92,7 +100,12 @@ type Action =
   | { type: "OPEN"; line: string }
   | { type: "MIC_ERROR"; message: string }
   | { type: "CLEAR_MIC_ERROR" }
-  | { type: "APPLY_EVALUATION"; userText: string; evaluation: EvaluationResult };
+  | {
+      type: "APPLY_EVALUATION";
+      userText: string;
+      evaluation: EvaluationResult;
+      totalObjectives: number;
+    };
 
 const initialState: State = {
   stage: "loading",
@@ -122,18 +135,28 @@ function reducer(state: State, action: Action): State {
     case "CLEAR_MIC_ERROR":
       return { ...state, micError: null };
     case "APPLY_EVALUATION": {
-      const { userText, evaluation } = action;
+      const { userText, evaluation, totalObjectives } = action;
       const newHistory: TurnHistoryEntry[] = [
         ...state.turnHistory,
         { speaker: "user", text: userText },
         { speaker: "character", text: evaluation.characterReply },
       ];
-      const pendingEmote = evaluation.verdict === "correct" ? "correct" : "incorrect";
+      const pendingEmote =
+        evaluation.verdict === "correct" ? "correct" : "incorrect";
       const objectivesMet =
         state.objectivesMet +
-        (evaluation.verdict === "correct" && (evaluation.advance || evaluation.lessonComplete) ? 1 : 0);
+        (evaluation.verdict === "correct" &&
+        (evaluation.advance || evaluation.lessonComplete)
+          ? 1
+          : 0);
 
-      if (evaluation.lessonComplete) {
+      // Complete when the model says so, OR when the last objective was just passed —
+      // do not depend solely on the model remembering to set lessonComplete.
+      const allMet = objectivesMet >= totalObjectives;
+      if (
+        evaluation.lessonComplete ||
+        (allMet && evaluation.verdict === "correct" && evaluation.advance)
+      ) {
         return {
           ...state,
           objectivesMet,
@@ -231,7 +254,12 @@ export default function AvatarsCourseLessonPage() {
   useEffect(() => {
     if (state.stage !== "character-speaking" || !state.currentLine) return;
     let cancelled = false;
-    speakAs(state.currentLine, riveConfig?.voiceId, setAudioPlaying, setAudioEl).then(() => {
+    speakAs(
+      state.currentLine,
+      riveConfig?.voiceId,
+      setAudioPlaying,
+      setAudioEl,
+    ).then(() => {
       if (!cancelled) dispatch({ type: "STAGE", stage: "listening" });
     });
     return () => {
@@ -261,8 +289,8 @@ export default function AvatarsCourseLessonPage() {
           code === "permission-denied"
             ? "Mic access needed to practice. Please allow microphone access and try again."
             : code === "not-supported"
-            ? "Your browser doesn't support audio recording. Please try Chrome or Safari."
-            : "Could not access microphone. Please try again.";
+              ? "Your browser doesn't support audio recording. Please try Chrome or Safari."
+              : "Could not access microphone. Please try again.";
         dispatch({ type: "MIC_ERROR", message: msg });
       }
       return;
@@ -279,7 +307,10 @@ export default function AvatarsCourseLessonPage() {
 
       let transcript = "";
       try {
-        const res = await fetch("/api/avatars-course/transcribe", { method: "POST", body: formData });
+        const res = await fetch("/api/avatars-course/transcribe", {
+          method: "POST",
+          body: formData,
+        });
         const data = (await res.json()) as { transcript: string };
         transcript = data.transcript ?? "";
       } catch (e) {
@@ -290,11 +321,13 @@ export default function AvatarsCourseLessonPage() {
         // Didn't catch anything — retry without burning a correction attempt.
         dispatch({
           type: "APPLY_EVALUATION",
+          totalObjectives: lesson?.variables?.objectives.length ?? 0,
           userText: "(inaudible)",
           evaluation: {
             verdict: "off_topic",
             correctedText: null,
-            characterReply: "Sorry, I didn't catch that — could you say it again?",
+            characterReply:
+              "Sorry, I didn't catch that — could you say it again?",
             objectiveMet: null,
             advance: false,
             lessonComplete: false,
@@ -319,16 +352,23 @@ export default function AvatarsCourseLessonPage() {
           }),
         });
         const evaluation = (await res.json()) as EvaluationResult;
-        dispatch({ type: "APPLY_EVALUATION", userText: transcript, evaluation });
+        dispatch({
+          type: "APPLY_EVALUATION",
+          totalObjectives: lesson?.variables?.objectives.length ?? 0,
+          userText: transcript,
+          evaluation,
+        });
       } catch (e) {
         console.error("[avatars-course] respond error", e);
         dispatch({
           type: "APPLY_EVALUATION",
+          totalObjectives: lesson?.variables?.objectives.length ?? 0,
           userText: transcript,
           evaluation: {
             verdict: "off_topic",
             correctedText: null,
-            characterReply: "Sorry, something went wrong — could you try again?",
+            characterReply:
+              "Sorry, something went wrong — could you try again?",
             objectiveMet: null,
             advance: false,
             lessonComplete: false,
@@ -346,7 +386,7 @@ export default function AvatarsCourseLessonPage() {
     void submitScenarioResult(
       lesson.scenarioId,
       { data: { turnHistory: state.turnHistory }, stars: state.stars },
-      auth
+      auth,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.stage]);
@@ -354,10 +394,16 @@ export default function AvatarsCourseLessonPage() {
   if (!lesson || !lesson.variables) {
     return (
       <div className="flex flex-col h-full" style={{ background: "#07080F" }}>
-        <LessonHeader onClose={() => router.push("/avatars-course")} turnLabel="" />
+        <LessonHeader
+          onClose={() => router.push("/avatars-course")}
+          turnLabel=""
+        />
         <div className="flex-1 flex flex-col items-center justify-center gap-3 px-8 text-center">
           <p className="text-white/70">This lesson isn&apos;t ready yet.</p>
-          <button onClick={() => router.push("/avatars-course")} className="text-white/40 text-sm active:opacity-70">
+          <button
+            onClick={() => router.push("/avatars-course")}
+            className="text-white/40 text-sm active:opacity-70"
+          >
             Back to course
           </button>
         </div>
@@ -366,19 +412,24 @@ export default function AvatarsCourseLessonPage() {
   }
 
   const isSpeaking = audioPlaying;
-  const isListening = state.stage === "listening" || state.stage === "recording";
+  const isListening =
+    state.stage === "listening" || state.stage === "recording";
   const turnLabel =
-    state.stage === "transcribing" ? "Listening…" : state.stage === "evaluating" ? "Thinking…" : lesson.title;
+    state.stage === "transcribing"
+      ? "Listening…"
+      : state.stage === "evaluating"
+        ? "Thinking…"
+        : lesson.title;
 
   const characterName = lesson.variables.characterName;
   const turnBadge: { label: string; color: string } =
     state.stage === "recording"
       ? { label: "Recording…", color: "#EF4444" }
       : state.stage === "listening"
-      ? { label: "Your turn", color: "#34D399" }
-      : state.stage === "transcribing" || state.stage === "evaluating"
-      ? { label: "Thinking…", color: "#FBBF24" }
-      : { label: `${characterName}'s turn`, color: "#A78BFA" };
+        ? { label: "Your turn", color: "#34D399" }
+        : state.stage === "transcribing" || state.stage === "evaluating"
+          ? { label: "Thinking…", color: "#FBBF24" }
+          : { label: `${characterName}'s turn`, color: "#A78BFA" };
   const pillStyle: React.CSSProperties = {
     background: "rgba(20, 18, 34, 0.72)",
     backdropFilter: "blur(6px)",
@@ -396,14 +447,21 @@ export default function AvatarsCourseLessonPage() {
         onClose={handleClose}
         turnLabel={turnLabel}
         progress={{
-          current: Math.min(state.objectivesMet, lesson.variables.objectives.length - 1),
+          current: Math.min(
+            state.objectivesMet,
+            lesson.variables.objectives.length - 1,
+          ),
           total: lesson.variables.objectives.length,
           complete: state.stage === "complete",
         }}
       />
 
       {state.stage === "complete" ? (
-        <LessonSummary stars={state.stars} title={lesson.title} onContinue={() => router.push("/avatars-course")} />
+        <LessonSummary
+          stars={state.stars}
+          title={lesson.title}
+          onContinue={() => router.push("/avatars-course")}
+        />
       ) : (
         <div className="flex-1 flex flex-col items-center px-6 pt-6 gap-6 overflow-y-auto">
           <div className="relative w-full max-w-[420px]">
@@ -411,7 +469,9 @@ export default function AvatarsCourseLessonPage() {
               config={riveConfig}
               isSpeaking={isSpeaking}
               isListening={isListening}
-              emote={state.stage === "character-speaking" ? state.pendingEmote : null}
+              emote={
+                state.stage === "character-speaking" ? state.pendingEmote : null
+              }
               variant="hero"
               audio={audioEl}
               text={state.currentLine}
@@ -421,7 +481,10 @@ export default function AvatarsCourseLessonPage() {
                 className="flex items-center gap-2 text-white text-[13px] font-semibold rounded-full px-3 py-1.5 whitespace-nowrap"
                 style={pillStyle}
               >
-                <span className="w-2 h-2 rounded-full" style={{ background: turnBadge.color }} />
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ background: turnBadge.color }}
+                />
                 {turnBadge.label}
               </span>
             </div>
@@ -430,7 +493,8 @@ export default function AvatarsCourseLessonPage() {
           <div
             className="relative w-full max-w-[420px] rounded-3xl p-5 min-h-[88px] flex items-center justify-center"
             style={{
-              background: "linear-gradient(180deg, hsl(228 24% 15%), hsl(228 22% 12%))",
+              background:
+                "linear-gradient(180deg, hsl(228 24% 15%), hsl(228 22% 12%))",
               border: "1px solid hsl(228 20% 24%)",
               boxShadow: "0 8px 24px rgba(0,0,0,0.35)",
             }}
@@ -442,7 +506,17 @@ export default function AvatarsCourseLessonPage() {
               aria-pressed={voiceMuted}
               className="absolute top-2 right-2 w-8 h-8 flex items-center justify-center rounded-full text-white/60 active:opacity-70"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
                 {voiceMuted ? (
                   <>
@@ -458,14 +532,18 @@ export default function AvatarsCourseLessonPage() {
               </svg>
             </button>
             <p
-              key={state.stage === "transcribing" || state.stage === "evaluating" ? state.stage : state.currentLine}
+              key={
+                state.stage === "transcribing" || state.stage === "evaluating"
+                  ? state.stage
+                  : state.currentLine
+              }
               className="ac-fade-up text-white text-[15px] font-normal text-center leading-relaxed px-6"
             >
               {state.stage === "transcribing"
                 ? "Listening…"
                 : state.stage === "evaluating"
-                ? "Thinking…"
-                : state.currentLine}
+                  ? "Thinking…"
+                  : state.currentLine}
             </p>
           </div>
 
