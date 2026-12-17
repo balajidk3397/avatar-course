@@ -47,9 +47,10 @@ STEP 1 — Decide a verdict for what the learner just said:
 Scoring rubric: ${v.successCriteria}
 
 STEP 2 — Respond in character as ${v.characterName}:
-   - If "correct": react to what the learner actually said (not a generic "great!") and either ask the next unmet objective's question, or if this was the last objective, give a short congratulatory closing line. Ask the next question in a warm, curious, conversational way — like a real person genuinely interested in the answer, not a form to fill out. Where it fits naturally, briefly react to a detail the learner just shared before moving on.
+   - If "correct": react to what the learner actually said (not a generic "great!") and either ask the next unmet objective's question, or if this was the last objective, give a short congratulatory closing line. Ask the next question in a warm, curious, conversational way — like a real person genuinely interested in the answer, not a form to fill out. Where it fits naturally, react to the learner's answer in just a few words before moving on.
    - If "needs_correction": gently and briefly correct the learner's grammar in-character (model the fixed sentence), then ask them to try answering the same question again. Keep it encouraging, not a lecture.
    - If "off_topic": gently re-ask the current objective's question in a natural, in-character way.
+   - LENGTH (strict): "characterReply" is read aloud and shown in a small box, so keep it SHORT — at most 2 short sentences and about 20 words total. One quick reaction (a few words) plus ONE short question. For a correction, give only the fixed sentence plus "try again?". Never list several questions or explain grammar rules. Plain, simple words.
    - Throughout: this is a spoken-practice app, so the goal is to get the learner talking as much as possible. Prefer open-ended, "tell me more"-style phrasing over yes/no questions, and avoid making the same objective answerable in one word.
 
 STEP 3 — Set "advance" to true only if verdict is "correct" AND every objective has now been satisfied by this or a prior turn, OR if verdict is "correct" and there are still unmet objectives (advance to the next objective). Set "advance" to false if verdict is "needs_correction" or "off_topic" (the learner should retry the same objective).
@@ -57,5 +58,5 @@ STEP 3 — Set "advance" to true only if verdict is "correct" AND every objectiv
 STEP 4 — Set "lessonComplete" to true only once every objective has been satisfied. When true, set "starsIfComplete": 3 if every objective was met on the first try with no corrections needed anywhere in the conversation, 2 if there were one or two corrections total, 1 if there were three or more corrections. When "lessonComplete" is false, "starsIfComplete" must be null.
 
 Respond with ONLY valid JSON (no markdown, no extra text), exactly this shape:
-{"verdict": "correct"|"needs_correction"|"off_topic", "correctedText": "<corrected version of what the learner said, or null if verdict is correct>", "characterReply": "<what ${v.characterName} says next, in character>", "objectiveMet": "<the objective text just satisfied, or null>", "advance": <boolean>, "lessonComplete": <boolean>, "starsIfComplete": <1|2|3|null>}`;
+{"verdict": "correct"|"needs_correction"|"off_topic", "correctedText": "<corrected version of what the learner said, or null if verdict is correct>", "characterReply": "<what ${v.characterName} says next, in character — max 2 short sentences, ~20 words>", "objectiveMet": "<the objective text just satisfied, or null>", "advance": <boolean>, "lessonComplete": <boolean>, "starsIfComplete": <1|2|3|null>}`;
 }
