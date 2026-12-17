@@ -93,6 +93,8 @@ interface State {
   micError: string | null;
   /** Number of objectives (questions) the learner has satisfied so far. */
   objectivesMet: number;
+  /** Total grammar corrections needed across the lesson — drives the star rating. */
+  corrections: number;
 }
 
 type Action =
@@ -117,6 +119,7 @@ const initialState: State = {
   stars: 1,
   micError: null,
   objectivesMet: 0,
+  corrections: 0,
 };
 
 function reducer(state: State, action: Action): State {
@@ -143,6 +146,7 @@ function reducer(state: State, action: Action): State {
       ];
       const pendingEmote =
         evaluation.verdict === "correct" ? "correct" : "incorrect";
+      const corrections = state.corrections + (evaluation.verdict === "needs_correction" ? 1 : 0);
       const objectivesMet =
         state.objectivesMet +
         (evaluation.verdict === "correct" &&
@@ -162,7 +166,9 @@ function reducer(state: State, action: Action): State {
           objectivesMet,
           turnHistory: newHistory,
           stage: "complete",
-          stars: evaluation.starsIfComplete ?? 1,
+          corrections,
+          // 0 corrections = 3 stars, 1-2 = 2 stars, 3+ = 1 star (computed here, not trusted from the model).
+          stars: corrections === 0 ? 3 : corrections <= 2 ? 2 : 1,
           pendingEmote,
           lastCorrectedText: null,
         };
@@ -172,6 +178,7 @@ function reducer(state: State, action: Action): State {
         return {
           ...state,
           objectivesMet,
+          corrections,
           turnHistory: newHistory,
           stage: "character-speaking",
           currentLine: evaluation.characterReply,
@@ -183,6 +190,7 @@ function reducer(state: State, action: Action): State {
 
       return {
         ...state,
+        corrections,
         turnHistory: newHistory,
         stage: "character-speaking",
         currentLine: evaluation.characterReply,
