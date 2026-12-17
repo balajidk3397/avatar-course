@@ -3,7 +3,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { createRecorder, type Recorder } from "@/lib/recorder";
-import { speakAs, stopSpeakingAs } from "@/lib/avatars-course/tts";
+import { getVoiceMuted, setVoiceMuted, speakAs, stopSpeakingAs } from "@/lib/avatars-course/tts";
 import { useUser } from "@/app/user-context";
 import { getLessonById } from "@/lib/avatars-course/course-data";
 import { getRiveCharacter } from "@/lib/avatars-course/rive-config";
@@ -184,6 +184,18 @@ export default function AvatarsCourseLessonPage() {
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [audioEl, setAudioEl] = useState<HTMLAudioElement | null>(null);
   const submittedRef = useRef(false);
+  const [voiceMuted, setVoiceMutedState] = useState(false);
+
+  useEffect(() => {
+    setVoiceMutedState(getVoiceMuted());
+  }, []);
+
+  const toggleVoiceMuted = useCallback(() => {
+    setVoiceMutedState((prev) => {
+      setVoiceMuted(!prev);
+      return !prev;
+    });
+  }, []);
 
   const cleanupRecorder = useCallback(() => {
     recorderRef.current?.cleanup();
@@ -369,10 +381,32 @@ export default function AvatarsCourseLessonPage() {
           />
 
           <div
-            className="w-full rounded-3xl p-5 min-h-[88px] flex items-center justify-center"
+            className="relative w-full rounded-3xl p-5 min-h-[88px] flex items-center justify-center"
             style={{ background: "hsl(228 22% 13%)", border: "1px solid hsl(228 20% 22%)" }}
           >
-            <p className="text-white text-[15px] font-normal text-center leading-relaxed">
+            <button
+              type="button"
+              onClick={toggleVoiceMuted}
+              aria-label={voiceMuted ? "Unmute voice" : "Mute voice"}
+              aria-pressed={voiceMuted}
+              className="absolute top-2 right-2 w-8 h-8 flex items-center justify-center rounded-full text-white/60 active:opacity-70"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                {voiceMuted ? (
+                  <>
+                    <line x1="23" y1="9" x2="17" y2="15" />
+                    <line x1="17" y1="9" x2="23" y2="15" />
+                  </>
+                ) : (
+                  <>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                  </>
+                )}
+              </svg>
+            </button>
+            <p className="text-white text-[15px] font-normal text-center leading-relaxed px-6">
               {state.stage === "transcribing"
                 ? "Listening…"
                 : state.stage === "evaluating"

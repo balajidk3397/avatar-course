@@ -10,6 +10,31 @@ let currentPlayPromise: Promise<void> | null = null;
 let speakGeneration = 0;
 let currentOnSpeakingChange: ((speaking: boolean) => void) | null = null;
 
+// Mute keeps the audio playing silently (audio.muted) rather than skipping it, so the
+// lip-sync and the speaking -> listening timing behave exactly as when sound is on.
+const MUTE_KEY = "avatars-course:voice-muted:v1";
+let muted = false;
+
+export function getVoiceMuted(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    muted = window.localStorage.getItem(MUTE_KEY) === "1";
+  } catch {
+    // storage unavailable — keep the in-memory value
+  }
+  return muted;
+}
+
+export function setVoiceMuted(next: boolean): void {
+  muted = next;
+  if (currentAudio) currentAudio.muted = next;
+  try {
+    window.localStorage.setItem(MUTE_KEY, next ? "1" : "0");
+  } catch {
+    // storage unavailable — mute still applies for this session
+  }
+}
+
 function cacheKey(text: string, voiceId?: string): string {
   return `${voiceId ?? "default"}::${text}`;
 }
@@ -73,6 +98,7 @@ export async function speakAs(
 
   return new Promise((resolve) => {
     const audio = new Audio(url);
+    audio.muted = muted;
     currentAudio = audio;
 
     // "playing" fires when audio actually starts producing sound, unlike play()'s
